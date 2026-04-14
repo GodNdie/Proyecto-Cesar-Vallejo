@@ -1,0 +1,125 @@
+:root {
+  --color-primary: #023e8a;
+  /* Azul Francés */
+  --color-secondary: #00b4d8;
+  /* Surf Turquesa */
+  --color-dark: #03045e;
+  /* Crepúsculo */
+  --color-light: #caf0f8;
+  /* Cian claro */
+}
+
+body {
+  background-color: var(--color-light);
+  /* Respaldo */
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+/* --- ESTILO GLOBAL DEL ÁREA DE CONTENIDO (MARCA DE AGUA) --- */
+.layout-content-area {
+  background-color: var(--color-light);
+  position: relative;
+}
+
+.watermark-bg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-repeat: no-repeat;
+  background-position: center;
+
+  /* 1. LIMITAMOS EL TAMAÑO: Así no ocupará toda la pantalla de forma invasiva */
+  background-size: 450px auto;
+
+  /* 2. MUCHO MÁS TRANSPARENTE: Pasamos de 0.12 a 0.04 para que sea casi invisible */
+  opacity: 0.50;
+
+  /* 3. COLORES APAGADOS: Desaturamos la imagen un poco para quitar los tonos chillones que marean */
+  filter: grayscale(5%);
+
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* --- ESTILOS PARA EL INTERRUPTOR (TOGGLE SWITCH) --- */
+
+/* El contenedor del interruptor */
+.switch {
+  position: relative;
+  display: inline-block;
+  width: 100px;
+  /* Ancho suficiente para el texto */
+  height: 30px;
+}
+
+/* Ocultamos el checkbox original de HTML */
+.switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+/* El deslizador (la parte coloreada) */
+.slider {
+  position: absolute;
+  cursor: pointer;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: #dc3545;
+  /* Rojo (Desactivar) por defecto */
+  transition: .4s;
+  border-radius: 30px;
+  /* Bordes redondeados */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-weight: bold;
+  font-size: 11px;
+  text-transform: uppercase;
+}
+
+/* El círculo blanco (la perilla) */
+.slider:before {
+  position: absolute;
+  content: "";
+  height: 22px;
+  width: 22px;
+  left: 4px;
+  bottom: 4px;
+  background-color: white;
+  transition: .4s;
+  border-radius: 50%;
+}
+
+/* --- ESTADO ACTIVO (CUANDO ESTÁ CHECKED) --- */
+
+/* Cambiar color de fondo a verde */
+input:checked+.slider {
+  background-color: #198754;
+  /* Verde (Activar) */
+}
+
+/* Mover la perilla a la derecha */
+input:checked+.slider:before {
+  transform: translateX(70px);
+  /* Se mueve el ancho total menos el suyo y margenes */
+}
+
+/* --- TEXTO DENTRO DEL INTERRUPTOR --- */
+
+/* Por defecto (Inactivo) mostramos "Desactivar" a la derecha */
+.slider:after {
+  content: 'Desactivar';
+  margin-left: 25px;
+}
+
+/* Cuando está Activo, mostramos "Activar" a la izquierda */
+input:checked+.slider:after {
+  content: 'Activar';
+  margin-left: -25px;
+}

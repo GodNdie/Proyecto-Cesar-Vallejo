@@ -1,0 +1,199 @@
+DROP DATABASE IF EXISTS matriculas;
+CREATE DATABASE matriculas;
+USE matriculas;
+
+-- ============================================================
+-- 1. TABLAS DE SEGURIDAD Y USUARIOS
+-- ============================================================
+
+CREATE TABLE roles (
+    id_rol INT AUTO_INCREMENT PRIMARY KEY,
+    nombre_rol VARCHAR(50) NOT NULL
+);
+
+CREATE TABLE usuarios (
+    id_usuario INT AUTO_INCREMENT PRIMARY KEY,
+    correo VARCHAR(100) NOT NULL UNIQUE,
+    password VARCHAR(255) NOT NULL,
+    id_rol INT,
+    estado VARCHAR(20) NOT NULL DEFAULT 'Activo',
+    fecha_creacion DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (id_rol) REFERENCES roles(id_rol)
+);
+
+CREATE TABLE personal_administrativo (
+    id_personal INT AUTO_INCREMENT PRIMARY KEY,
+    id_usuario INT,
+    nombres VARCHAR(100),
+    apellidos VARCHAR(100),
+    dni VARCHAR(20) UNIQUE NOT NULL,
+    cargo VARCHAR(100),
+    FOREIGN KEY (id_usuario) REFERENCES usuarios(id_usuario) ON DELETE CASCADE
+);
+
+CREATE TABLE datos_padres (
+    id_padre INT AUTO_INCREMENT PRIMARY KEY,
+    id_usuario INT,
+    nombres VARCHAR(100),
+    apellidos VARCHAR(100),
+    dni VARCHAR(20) UNIQUE NOT NULL,
+    telefono VARCHAR(20),
+    FOREIGN KEY (id_usuario) REFERENCES usuarios(id_usuario) ON DELETE CASCADE
+);
+
+-- ============================================================
+-- 2. TABLAS ACADÉMICAS Y DE MATRÍCULA
+-- ============================================================
+
+CREATE TABLE grados_secciones (
+    id_seccion INT AUTO_INCREMENT PRIMARY KEY,
+    nivel VARCHAR(20),
+    grado VARCHAR(20),
+    seccion VARCHAR(5),
+    capacidad_maxima INT,
+    vacantes_disponibles INT
+);
+
+CREATE TABLE solicitudes_matricula (
+    id_solicitud INT AUTO_INCREMENT PRIMARY KEY,
+    id_padre INT,
+    numero_tramite VARCHAR(50),
+    nombre_alumno VARCHAR(100),
+    apellido_alumno VARCHAR(100),
+    dni_alumno VARCHAR(20) UNIQUE NOT NULL,
+    nivel_postula VARCHAR(20),
+    grado_postula VARCHAR(20),
+    fecha_solicitud DATETIME DEFAULT CURRENT_TIMESTAMP,
+    estado_tramite VARCHAR(20) DEFAULT 'Pendiente',
+    FOREIGN KEY (id_padre) REFERENCES datos_padres(id_padre)
+);
+
+CREATE TABLE documentos_matricula (
+    id_documento INT AUTO_INCREMENT PRIMARY KEY,
+    id_solicitud INT,
+    nombre_archivo VARCHAR(255),
+    ruta_archivo VARCHAR(255),
+    tipo_documento VARCHAR(50),
+    FOREIGN KEY (id_solicitud) REFERENCES solicitudes_matricula(id_solicitud)
+);
+
+CREATE TABLE alumnos (
+    id_alumno INT AUTO_INCREMENT PRIMARY KEY,
+    id_usuario INT NOT NULL,
+    id_solicitud INT NOT NULL,
+    id_seccion INT NULL,
+    codigo_matricula VARCHAR(50) UNIQUE,
+    estado_alumno VARCHAR(50) DEFAULT 'Activo',
+    FOREIGN KEY (id_usuario) REFERENCES usuarios(id_usuario),
+    FOREIGN KEY (id_solicitud) REFERENCES solicitudes_matricula(id_solicitud),
+    FOREIGN KEY (id_seccion) REFERENCES grados_secciones(id_seccion)
+);
+
+-- ============================================================
+-- 3. TABLAS DE GESTIÓN DOCENTE Y NOTAS
+-- ============================================================
+
+CREATE TABLE cursos (
+    id_curso INT AUTO_INCREMENT PRIMARY KEY,
+    nombre_curso VARCHAR(100),
+    nivel VARCHAR(20) DEFAULT 'Secundaria'
+);
+
+CREATE TABLE carga_docente (
+    id_carga INT AUTO_INCREMENT PRIMARY KEY,
+    id_usuario_docente INT,
+    id_curso INT,
+    id_seccion INT,
+    id_periodo INT DEFAULT 1,
+    FOREIGN KEY (id_usuario_docente) REFERENCES usuarios(id_usuario),
+    FOREIGN KEY (id_curso) REFERENCES cursos(id_curso),
+    FOREIGN KEY (id_seccion) REFERENCES grados_secciones(id_seccion)
+);
+
+CREATE TABLE notas (
+    id_nota INT AUTO_INCREMENT PRIMARY KEY,
+    id_alumno INT,
+    id_curso INT,
+    nota1 DECIMAL(4,2),
+    nota2 DECIMAL(4,2),
+    nota3 DECIMAL(4,2),
+    nota4 DECIMAL(4,2),
+    promedio_final DECIMAL(4,2),
+    nota_final DECIMAL(4,2),
+    bimestre INT DEFAULT 1,
+    FOREIGN KEY (id_alumno) REFERENCES alumnos(id_alumno),
+    FOREIGN KEY (id_curso) REFERENCES cursos(id_curso)
+);
+
+CREATE TABLE horarios_demo (
+    id_horario INT AUTO_INCREMENT PRIMARY KEY,
+    grado VARCHAR(50),      
+    seccion VARCHAR(10),  
+    dia VARCHAR(20),       
+    hora_inicio VARCHAR(10),
+    hora_fin VARCHAR(10),
+    curso_docente VARCHAR(255) 
+);
+
+-- ============================================================
+-- 4. NUEVOS MÓDULOS (PAGOS Y NOTIFICACIONES)
+-- ============================================================
+
+CREATE TABLE pagos (
+    id_pago INT AUTO_INCREMENT PRIMARY KEY,
+    id_solicitud INT NOT NULL,
+    monto DECIMAL(10,2) NOT NULL DEFAULT 150.00,
+    id_transaccion_niubiz VARCHAR(150) NULL COMMENT 'Transaction ID devuelto por Niubiz',
+    estado_pago VARCHAR(30) NOT NULL DEFAULT 'Pendiente' COMMENT 'Pendiente | Pagado | Rechazado | Anulado',
+    fecha DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (id_solicitud) REFERENCES solicitudes_matricula(id_solicitud) ON DELETE CASCADE
+);
+
+CREATE TABLE notificaciones (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    id_usuario_destino INT NOT NULL,
+    mensaje TEXT NOT NULL,
+    leido TINYINT(1) NOT NULL DEFAULT 0 COMMENT '0 = No leído, 1 = Leído',
+    fecha DATETIME DEFAULT CURRENT_TIMESTAMP,
+    tipo VARCHAR(50) NOT NULL DEFAULT 'info' COMMENT 'info | matricula | pago | alerta',
+    FOREIGN KEY (id_usuario_destino) REFERENCES usuarios(id_usuario) ON DELETE CASCADE
+);
+
+-- ============================================================
+-- 5. DISPONIBLIDAD 
+-- ============================================================
+
+CREATE TABLE disponibilidad_docente (
+    id_disponibilidad INT AUTO_INCREMENT PRIMARY KEY,
+    id_usuario_docente INT NOT NULL,
+    dia VARCHAR(20) NOT NULL,
+    hora_inicio VARCHAR(10) NOT NULL,
+    hora_fin VARCHAR(10) NOT NULL,
+    estado_disponibilidad VARCHAR(20) DEFAULT 'Libre',
+    FOREIGN KEY (id_usuario_docente) REFERENCES usuarios(id_usuario) ON DELETE CASCADE
+);
+
+
+-- Índice para acelerar la campanita de notificaciones
+CREATE INDEX idx_notif_usuario_leido ON notificaciones(id_usuario_destino, leido);
+
+-- ============================================================
+-- 5. INSERCIÓN DE DATOS SEMILLA (INICIALES)
+-- ============================================================
+
+INSERT INTO roles (id_rol, nombre_rol) VALUES 
+(1, 'Director'), (2, 'Secretaria'), (3, 'Docente'), 
+(4, 'Padre'), (5, 'Alumno'), (6, 'Coordinador');
+
+INSERT INTO grados_secciones (nivel, grado, seccion, capacidad_maxima, vacantes_disponibles) VALUES 
+('Primaria', '1ro', 'A', 25, 25), ('Primaria', '2do', 'A', 25, 25), ('Primaria', '3ro', 'A', 25, 25),
+('Primaria', '4to', 'A', 25, 25), ('Primaria', '5to', 'A', 25, 25), ('Primaria', '6to', 'A', 25, 25),
+('Secundaria', '1ro', 'A', 28, 28), ('Secundaria', '2do', 'A', 28, 28), ('Secundaria', '3ro', 'A', 28, 28),
+('Secundaria', '4to', 'A', 28, 28), ('Secundaria', '5to', 'A', 28, 28);
+
+-- Creado el Director (Cuenta principal para acceder al sistema)
+INSERT INTO usuarios (id_usuario, correo, password, id_rol, estado) 
+VALUES (1, 'director@test.com', '123456', 1, 'Activo');
+
+INSERT INTO personal_administrativo (id_usuario, nombres, apellidos, dni, cargo) 
+VALUES (1, 'Adrian Alexander', 'Delgado Gonzales', '12345678', 'Director General');
